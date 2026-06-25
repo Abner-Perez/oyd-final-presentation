@@ -4,7 +4,6 @@
 **Propósito:** Documento consolidado con todas las propuestas de cambio de comportamiento para la live demo (Segmento D).
 **Fecha de consolidación:** 2026-06-25
 
-> **Nota general:** Todas las propuestas son cambios quirúrgicos de comportamiento observable en la API, implementables en 2-3 minutos, en un solo archivo y sin cambios de esquema de base de datos. El código real no se pre-escribe ni se pre-stagea; cada grupo rehearsa únicamente la mecánica (ubicación del handler, build/deploy, apertura de PR). El instructor selecciona un candidato y especifica el comportamiento exacto durante la sesión.
 
 ---
 
@@ -276,39 +275,3 @@
 | **Cambio propuesto** | Agregar una nueva regla de validación semántica — por ejemplo: exigir longitud mínima en `title` (≥5 chars), limitar longitud máxima de `description`, o restringir `service` a un conjunto permitido. Cuando se viola la regla, se lanza `raise models.ValidationError("mensaje descriptivo")` que la infraestructura existente en `lambda_function.py` traduce automáticamente a HTTP `400`. Payloads válidos siguen retornando `201 Created`. **Nota importante:** la regla debe ser compatible con los payloads del smoke test del CD (`scripts/smoke_test.sh`) para que el `smoke-test-dev` posterior al merge siga verde. |
 | **Líneas de código** | Pocas líneas |
 | **Verificación** | `curl -X POST .../api/v1/incidents -d '<payload que viola la regla>'` → `400` con mensaje descriptivo. Mismo endpoint con payload válido → `201`. Mostrar ambos para demostrar el contraste. |
-
----
----
-
-## Resumen General
-
-| Grupo | # Candidatos | Stack | Archivo(s) principal(es) | Pipeline CD |
-|---|---|---|---|---|
-| **Grupo 1** | 3 | Python (Lambda) | `infra/modules/compute/handler_api.py` | No especificado |
-| **Grupo 2** | 3 | Python (Lambda + SQS) | `src/index.py` | No especificado |
-| **Grupo 3** | 3 | Node.js (Lambda) | `infra/modules/compute/src/index.js` | `terraform-apply.yml` |
-| **Grupo 5** | 5 | Node.js (Express + PostgreSQL) | Múltiples en `backend/src/modules/` | `terraform-apply.yml` |
-| **Grupo 7** | 3 | Python (Lambda + DynamoDB) | `Dev/src/api_tickets/service.py` | `terraform-apply.yml` + smoke test |
-
-**Total de propuestas:** 17 candidatos
-
----
-
-### Patrones comunes entre grupos
-
-| Patrón de cambio | Descripción | Grupos |
-|---|---|---|
-| **Query param de filtrado/límite** | Agregar parámetro a un GET existente para limitar o filtrar resultados | 1, 2, 3, 5, 7 |
-| **Campo derivado/computado** | Calcular un valor nuevo en el servidor a partir de datos existentes y agregarlo al response | 1, 3, 5, 7 |
-| **Validación de entrada → HTTP 400** | Agregar regla de validación que rechaza inputs inválidos con error descriptivo | 1, 3, 5, 7 |
-| **Health check / endpoint de estado** | Verificar conectividad real a dependencias (DB, S3) y reportar estado honesto | 2, 5 |
-| **Enriquecimiento de datos** | Agregar metadata de procesamiento (timestamps, conteos) a objetos existentes | 2, 3 |
-
-### Características compartidas de todas las propuestas
-
-- Cambio quirúrgico en un solo archivo (salvo Grupo 5 candidato 5 que toca 2)
-- Sin cambios de esquema de base de datos
-- Implementables en 2-3 minutos
-- Observable vía `curl` con contraste claro antes/después
-- Ejercitan lógica real de la aplicación (no no-ops ni valores hardcodeados)
-- Desplegables por el pipeline CD completo del equipo
